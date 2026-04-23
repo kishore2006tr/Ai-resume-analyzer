@@ -1,131 +1,133 @@
-const Anthropic = require("@anthropic-ai/sdk");
+const Groq = require("groq-sdk");
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+/**
+ * AI Service using Groq (Llama 3)
+ */
 
-// ── Build the prompt based on analysis mode ───────────────────────────────────
-const buildPrompt = (resumeText, mode, jobDescription = "") => {
-    const baseInstruction = `
-You are an expert resume coach and ATS (Applicant Tracking System) specialist.
-Analyze the following resume and return ONLY a valid JSON object — no markdown, no backticks, no explanation.
+const groq = new Groq({
+    apiKey: process.env.GROQ_API_KEY
+});
 
-Resume:
-"""
-${resumeText}
-"""
-`;
-
-    const jsonShape = `
-Return this exact JSON structure:
-{
-  "atsScore": <number 0-100>,
-  "summary": "<2-3 sentence overall assessment>",
-  "strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
-  "criticalAreas": ["<weakness 1>", "<weakness 2>", "<weakness 3>"],
-  "improvements": ["<actionable improvement 1>", "<actionable improvement 2>"],
-  "foundKeywords": ["<keyword>"],
-  "missingKeywords": ["<keyword>"],
-  "formatting": [
-    { "aspect": "Length", "status": "Good", "detail": "<explanation>" },
-    { "aspect": "Font", "status": "Warning", "detail": "<explanation>" },
-    { "aspect": "Sections", "status": "Good", "detail": "<explanation>" },
-    { "aspect": "File Type", "status": "Good", "detail": "<explanation>" }
-  ]
-}
-`;
-
-    if (mode === "roast") {
-        return `${baseInstruction}
-Give a brutally honest, slightly humorous but genuinely useful roast of this resume.
-Be direct, witty, and still actionable. Include all standard fields plus:
-"roastFeedback": "<a sharp, funny 3-4 sentence roast that still points to real issues>"
-${jsonShape}`;
+/**
+ * Builds the system prompt for resume analysis
+ */
+const buildAnalysisPrompt = (resumeText, mode, jobDescription) => {
+    return `
+    You are an expert ATS (Applicant Tracking System) and career coach.
+    Analyze the following resume text and provide a detailed feedback in JSON format.
+    
+    RESUME TEXT:
+    ${resumeText}
+    
+    ANALYSIS MODE: ${mode}
+    ${jobDescription ? `TARGET JOB DESCRIPTION:\n${jobDescription}` : ""}
+    
+    The response MUST be a valid JSON with the following structure:
+    {
+        "atsScore": (number 0-100),
+        "summary": "Professional summary",
+        "industry": "Primary industry",
+        "strengths": [
+            { "title": "Strength", "description": "Details" }
+        ],
+        "weaknesses": [
+            { "title": "Weakness", "description": "Details", "severity": "high"|"medium"|"low" }
+        ],
+        "suggestions": [
+            { "title": "Tip", "description": "Details", "priority": "high"|"med"|"low" }
+        ],
+        "keywordsPresent": ["k1", "k2"],
+        "keywordsMissing": ["k3", "k4"],
+        "scoreBreakdown": {
+            "format": (0-25),
+            "keywords": (0-25),
+            "impact": (0-25),
+            "completeness": (0-25)
+        }
     }
-
-    if (mode === "quick") {
-        return `${baseInstruction}
-Give a QUICK scan. Only provide: atsScore, summary, top 3 weaknesses, top 3 suggestions, keywordsMissing.
-${jsonShape}`;
-    }
-
-    if (mode === "match" && jobDescription) {
-        return `${baseInstruction}
-Also compare the resume to this job description:
-"""
-${jobDescription}
-"""
-Add to your JSON:
-"jobMatchScore": <number 0-100>,
-"jobMatchDetails": {
-  "matchedKeywords": ["<keyword>"],
-  "missingKeywords": ["<keyword>"],
-  "matchSummary": "<2 sentence explanation of the match>"
-}
-${jsonShape}`;
-    }
-
-    // Standard mode
-    return `${baseInstruction}${jsonShape}`;
+    
+    IMPORTANT: Ensure the JSON is valid and matches this structure exactly. Do not return any other text outside the JSON block.
+    `;
 };
 
-// ── Main analysis function ────────────────────────────────────────────────────
+/**
+ * Analyzes a resume using Groq
+ */
 const analyzeResume = async (resumeText, mode = "standard", jobDescription = "") => {
-    const prompt = buildPrompt(resumeText, mode, jobDescription);
+    try {
+        if (!process.env.GROQ_API_KEY) {
+            throw new Error("GROQ_API_KEY is missing in .env file");
+        }
 
-    const message = await client.messages.create({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 2000,
-        messages: [{ role: "user", content: prompt }],
-    });
+        const prompt = buildAnalysisPrompt(resumeText, mode, jobDescription);
+        const chatCompletion = await groq.chat.completions.create({
+            messages: [
+                {
+                    role: "user",
+                    content: prompt,
+                },
+            ],
+            model: "llama-3.3-70b-versatile",
+            response_format: { type: "json_object" },
+        });
 
-    // Extract text from response
-    const raw = message.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join("");
-
-    // Strip any accidental markdown fences
-    const cleaned = raw.replace(/```json|```/gi, "").trim();
-
-    // Parse and return
-    const parsed = JSON.parse(cleaned);
-    return parsed;
+        let text = chatCompletion.choices[0]?.message?.content || "";
+        
+        // Strip markdown code blocks if present
+        if (text.includes("```")) {
+            text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+        }
+        
+        return JSON.parse(text);
+    } catch (err) {
+        console.error("Groq Analysis Error:", err.message);
+        throw new Error("AI Analysis failed: " + err.message);
+    }
 };
 
-// ── Job match only (for existing resume) ─────────────────────────────────────
+/**
+ * Matches a resume to a job description
+ */
 const matchResumeToJob = async (resumeText, jobDescription) => {
-    const prompt = `
-You are an ATS and recruitment expert. Compare this resume to the job description and return ONLY valid JSON, no markdown.
+    try {
+        const prompt = `
+        Compare the following resume with the job description.
+        Resume: ${resumeText}
+        Job Description: ${jobDescription}
+        
+        Provide a JSON response:
+        {
+            "jobMatchScore": (0-100),
+            "jobMatchDetails": {
+                "matchingSkills": ["skill1", "skill2"],
+                "missingSkills": ["skill3"],
+                "recommendation": "Short advice"
+            }
+        }
+        `;
+        
+        const chatCompletion = await groq.chat.completions.create({
+            messages: [
+                {
+                    role: "user",
+                    content: prompt,
+                },
+            ],
+            model: "llama-3.3-70b-versatile",
+            response_format: { type: "json_object" },
+        });
 
-Resume:
-"""
-${resumeText}
-"""
-
-Job Description:
-"""
-${jobDescription}
-"""
-
-Return:
-{
-  "jobMatchScore": <number 0-100>,
-  "jobMatchDetails": {
-    "matchedKeywords": ["<keyword>"],
-    "missingKeywords": ["<keyword>"],
-    "matchSummary": "<2-3 sentence explanation>"
-  }
-}
-`;
-
-    const message = await client.messages.create({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 800,
-        messages: [{ role: "user", content: prompt }],
-    });
-
-    const raw = message.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-    const cleaned = raw.replace(/```json|```/gi, "").trim();
-    return JSON.parse(cleaned);
+        let text = chatCompletion.choices[0]?.message?.content || "";
+        
+        if (text.includes("```")) {
+            text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+        }
+        
+        return JSON.parse(text);
+    } catch (err) {
+        console.error("Groq Match Error:", err.message);
+        throw new Error("AI Job Match failed: " + err.message);
+    }
 };
 
 module.exports = { analyzeResume, matchResumeToJob };

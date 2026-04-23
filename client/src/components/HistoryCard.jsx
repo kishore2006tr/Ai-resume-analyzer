@@ -30,7 +30,7 @@ const HistoryCard = ({ resume, onDelete }) => {
         </div>
         
         <div className="flex-shrink-0">
-          <ScoreRing score={resume.score} size="sm" />
+          <ScoreRing score={resume.atsScore || 0} size="sm" />
         </div>
       </div>
 

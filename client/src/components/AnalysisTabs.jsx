@@ -50,11 +50,12 @@ const AnalysisTabs = ({ analysisData }) => {
                   <FiCheckCircle className="text-green-500" /> Strengths
                 </h4>
                 <ul className="space-y-2 text-sm text-green-900">
-                  {analysisData.strengths?.map((item, i) => (
+                  {analysisData.strengths && analysisData.strengths.length > 0 ? analysisData.strengths.map((item, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1 text-green-500">•</span> {item}
+                      <span className="mt-1 text-green-500">•</span>
+                      <span><strong>{item.title}:</strong> {item.description}</span>
                     </li>
-                  )) || (
+                  )) : (
                     <>
                       <li className="flex items-start gap-2"><span className="mt-1 text-green-500">•</span> Clear contact information</li>
                       <li className="flex items-start gap-2"><span className="mt-1 text-green-500">•</span> Good educational background listed</li>
@@ -68,11 +69,12 @@ const AnalysisTabs = ({ analysisData }) => {
                   <FiAlertCircle className="text-amber-500" /> Critical Areas
                 </h4>
                 <ul className="space-y-2 text-sm text-amber-900">
-                  {analysisData.criticalAreas?.map((item, i) => (
+                  {analysisData.weaknesses && analysisData.weaknesses.length > 0 ? analysisData.weaknesses.map((item, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1 text-amber-500">•</span> {item}
+                      <span className="mt-1 text-amber-500">•</span>
+                      <span><strong>{item.title}:</strong> {item.description}</span>
                     </li>
-                  )) || (
+                  )) : (
                     <>
                       <li className="flex items-start gap-2"><span className="mt-1 text-amber-500">•</span> Lacks quantifiable metrics</li>
                       <li className="flex items-start gap-2"><span className="mt-1 text-amber-500">•</span> Weak action verbs in experience section</li>
@@ -89,18 +91,18 @@ const AnalysisTabs = ({ analysisData }) => {
           <div className="space-y-6 animate-fadeIn">
             <h3 className="text-lg font-bold text-gray-900 mb-4">Recommended Changes</h3>
             <div className="space-y-4">
-              {(analysisData.improvements || [
-                "Change 'Responsible for managing team' to 'Directed a team of 5, increasing productivity by 20%'",
-                "Add a dedicated Skills section to highlight technical proficiencies",
-                "Ensure consistent date formatting across all work experiences (e.g., MM/YYYY)"
-              ]).map((imp, i) => (
+              {analysisData.suggestions && analysisData.suggestions.length > 0 ? analysisData.suggestions.map((imp, i) => (
                 <div key={i} className="flex items-start gap-4 p-4 rounded-xl bg-gray-50 border border-gray-100">
                   <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
                     {i + 1}
                   </div>
-                  <p className="text-gray-700 mt-1">{imp}</p>
+                  <p className="text-gray-700 mt-1"><strong>{imp.title}:</strong> {imp.description}</p>
                 </div>
-              ))}
+              )) : (
+                <div className="flex items-start gap-4 p-4 rounded-xl bg-gray-50 border border-gray-100">
+                  <p className="text-gray-700 mt-1">Add more quantified achievements to your bullet points.</p>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -111,7 +113,7 @@ const AnalysisTabs = ({ analysisData }) => {
             <div>
               <h3 className="text-lg font-bold text-gray-900 mb-4">Found Keywords</h3>
               <div className="flex flex-wrap gap-2">
-                {(analysisData.foundKeywords || ['JavaScript', 'React', 'Node.js', 'Project Management', 'Agile']).map((kw, i) => (
+                {(analysisData.keywordsPresent && analysisData.keywordsPresent.length > 0 ? analysisData.keywordsPresent : ['JavaScript', 'React']).map((kw, i) => (
                   <span key={i} className="px-3 py-1.5 bg-green-100 text-green-700 rounded-lg text-sm font-medium border border-green-200">
                     {kw}
                   </span>
@@ -125,7 +127,7 @@ const AnalysisTabs = ({ analysisData }) => {
                 <FiInfo /> Consider adding these if you have the experience
               </p>
               <div className="flex flex-wrap gap-2">
-                {(analysisData.missingKeywords || ['TypeScript', 'GraphQL', 'Docker', 'AWS', 'CI/CD']).map((kw, i) => (
+                {(analysisData.keywordsMissing && analysisData.keywordsMissing.length > 0 ? analysisData.keywordsMissing : ['TypeScript', 'Docker']).map((kw, i) => (
                   <span key={i} className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-sm font-medium border border-gray-200 border-dashed">
                     + {kw}
                   </span>

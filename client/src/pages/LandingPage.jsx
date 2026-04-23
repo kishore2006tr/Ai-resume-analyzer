@@ -43,10 +43,10 @@ const LandingPage = () => {
             </div>
           ) : (
             <div className="max-w-3xl mx-auto bg-white/60 backdrop-blur-xl border border-white p-8 rounded-3xl shadow-2xl">
-              <div className="flex justify-center gap-4 mb-8">
+              <div className="flex flex-col sm:flex-row justify-center gap-3 mb-8 w-full">
                 <button
                   onClick={() => setMode('standard')}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all ${
+                  className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-medium transition-all w-full sm:w-auto ${
                     mode === 'standard' 
                       ? 'bg-blue-100 text-blue-700 shadow-inner' 
                       : 'text-gray-500 hover:bg-gray-100'
@@ -56,7 +56,7 @@ const LandingPage = () => {
                 </button>
                 <button
                   onClick={() => setMode('tailored')}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all ${
+                  className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-medium transition-all w-full sm:w-auto ${
                     mode === 'tailored' 
                       ? 'bg-purple-100 text-purple-700 shadow-inner' 
                       : 'text-gray-500 hover:bg-gray-100'

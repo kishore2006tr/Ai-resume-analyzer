@@ -16,7 +16,8 @@ const Result = () => {
       setResume(data);
     };
     if (id) loadResume();
-  }, [id, fetchOne]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   if (loading) {
     return (
@@ -53,7 +54,7 @@ const Result = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Header Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4 print:hidden">
         <Link to="/dashboard" className="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors font-medium">
           <FiArrowLeft /> Back to Dashboard
         </Link>
@@ -63,7 +64,10 @@ const Result = () => {
               Tailored Mode
             </span>
           )}
-          <button className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 shadow-sm transition-all text-sm font-medium">
+          <button 
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 shadow-sm transition-all text-sm font-medium"
+          >
             <FiDownload /> Export PDF
           </button>
         </div>
@@ -77,7 +81,7 @@ const Result = () => {
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-purple-500"></div>
             <h2 className="text-xl font-bold text-gray-800 mb-6">ATS Match Score</h2>
             <div className="flex justify-center mb-6">
-              <ScoreRing score={resume.score || Math.floor(Math.random() * 40 + 50)} size="xl" />
+              <ScoreRing score={resume.atsScore || 0} size="xl" />
             </div>
             <p className="text-gray-600 mb-2 font-medium">{resume.originalFileName}</p>
             <p className="text-sm text-gray-400">
